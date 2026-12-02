@@ -1,4 +1,4 @@
-# Arsip Surat (tanpa server, tanpa database)
+# Surat surat himajaksi (tanpa server, tanpa database)
 
 Semua data dan file surat tersimpan di perangkat yang dipakai. Tidak perlu akun, SQL, atau Supabase.
 
