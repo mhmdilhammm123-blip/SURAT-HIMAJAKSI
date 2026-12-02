@@ -18,7 +18,7 @@ main{max-width:720px;margin:0 auto;padding:4px 18px calc(110px + env(safe-area-i
 input,select,textarea{width:100%;padding:12px;border:1px solid var(--ln);border-radius:10px;background:var(--fi);color:var(--ink);font:inherit}
 .srch input{background:#FDFDFC;color:#031B40;border-color:transparent}
 button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--ink);color:var(--bg);cursor:pointer}
-button.g{background:transparent;color:var(--ink);border:1px solid var(--ln)}
+button.g{background:transparent;color:var(--ink);border:1px solid var(--ln);white-space:nowrap}
 button.mic{padding:0;width:46px;height:46px;flex:none;display:grid;place-items:center;background:var(--tint);color:var(--ink)}
 .srch .mic{background:rgba(253,253,252,.14);color:#FDFDFC}
 button.mic.on{background:#c62828;color:#fff;animation:p 1s infinite}
@@ -30,6 +30,7 @@ button.mic.on{background:#c62828;color:#fff;animation:p 1s infinite}
 #f1 .chip.a{color:var(--ink);border-bottom-color:var(--ink)}
 #f2{gap:8px;padding:12px 0 2px}
 #f2:empty{display:none}
+#f2 .ed2{border-style:dashed}
 #f2 .chip{flex:none;border:1px solid var(--ln);border-radius:99px;padding:6px 13px;background:transparent;color:var(--ink);font-size:13px}
 #f2 .chip.a{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .gp{margin-top:24px}
@@ -59,6 +60,7 @@ button.mic.on{background:#c62828;color:#fff;animation:p 1s infinite}
 label{display:block;font-size:13px;font-weight:600;color:var(--mu);margin:15px 0 5px}
 iframe,.viewer img{width:100%;height:70vh;border:0;border-radius:10px;background:#fff;object-fit:contain}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:30;font-size:14px;max-width:88vw}
+#m4{z-index:25}
 .gl{display:flex;align-items:baseline;gap:10px;min-width:0}
 .ed{background:none;color:var(--mu);padding:2px 0;font-size:13px;text-decoration:underline;flex:none}
 </style></head><body>
@@ -75,7 +77,7 @@ iframe,.viewer img{width:100%;height:70vh;border:0;border-radius:10px;background
 <div class="modal" id="m1"><div class="sheet">
 <h3>Tambah surat</h3>
 <label>Jenis surat</label><select id="jenis"><option value="pengurus">Kepengurusan</option><option value="panitia">Kepanitiaan</option></select>
-<div id="pw" hidden><label>Kepanitiaan / kegiatan</label><div class="row"><select id="pan"></select><button class="g" id="np">＋ Baru</button></div><div class="row" id="npw" hidden style="margin-top:6px"><input id="npi" placeholder="Nama kegiatan baru"><button id="npo">Simpan</button></div></div>
+<div id="pw" hidden><label>Kepanitiaan / kegiatan</label><div class="row"><select id="pan"></select><button class="g" id="np">＋ Baru</button><button class="g" id="ne">Ubah</button></div><div class="row" id="npw" hidden style="margin-top:6px"><input id="npi" placeholder="Nama kegiatan baru"><button id="npo">Simpan</button></div></div>
 <label>Arah surat</label><select id="arah"><option value="masuk">Surat masuk</option><option value="keluar">Surat keluar</option></select>
 <label>Nomor urut (otomatis, boleh diubah; satu nomor boleh berisi beberapa surat)</label><input id="no" inputmode="numeric">
 <label>Tanggal</label><input id="tgl" type="date">
@@ -106,7 +108,7 @@ function toNum(t){const w={nol:0,kosong:0,satu:1,dua:2,tiga:3,empat:4,lima:5,ena
 let o='';for(const x of t.toLowerCase().split(/[\s,.-]+/)){if(/^\d+$/.test(x))o+=x;else if(x in w)o+=w[x]}return o}
 function render(){
 chips($('#f1'),[['semua','Semua'],['pengurus','Kepengurusan'],['panitia','Kepanitiaan']],F1,v=>{F1=v;F2='semua';render()});
-if(F1==='panitia')chips($('#f2'),[['semua','Semua panitia'],...pans.map(p=>[p,p])],F2,v=>{F2=v;render()});else $('#f2').innerHTML='';
+if(F1==='panitia'){chips($('#f2'),[['semua','Semua panitia'],...pans.map(p=>[p,p])],F2,v=>{F2=v;render()});if(F2!=='semua'){const b=document.createElement('button');b.className='chip ed2';b.textContent='Ubah nama kegiatan ini';b.onclick=()=>openRename(F2);$('#f2').appendChild(b)}}else $('#f2').innerHTML='';
 const q=$('#q').value.trim().toLowerCase(),qn=toNum(q);
 $('#sub').textContent=all.length+' surat, '+pans.length+' kegiatan';
 let r=all.filter(s=>(F1==='semua'||s.jenis===F1)&&(F2==='semua'||F1!=='panitia'||s.panitia===F2));
@@ -164,6 +166,7 @@ for(const s of j.d){delete s.id;s.files=await Promise.all(s.files.map(async f=>(
 open().then(d=>{db=d;load()});
 let renOld='';
 function openRename(n){renOld=n;$('#rn').value=n;$('#m4').classList.add('o');setTimeout(()=>$('#rn').focus(),60)}
+$('#ne').onclick=()=>{const v=$('#pan').value;if(!v)return toast('Pilih kegiatan dulu');openRename(v)};
 $('#rc').onclick=()=>$('#m4').classList.remove('o');
 $('#rs').onclick=async()=>{const n=$('#rn').value.trim();
 if(!n)return toast('Nama kegiatan tidak boleh kosong');
@@ -173,7 +176,7 @@ try{const t=db.transaction(['surat','panitia'],'readwrite'),ss=t.objectStore('su
 const rows=await req(ss.getAll());rows.filter(x=>x.panitia===renOld).forEach(x=>{x.panitia=n;ss.put(x)});
 ps.delete(renOld);ps.put({name:n});
 await new Promise((o,e)=>{t.oncomplete=o;t.onerror=()=>e(t.error)});
-if(F2===renOld)F2=n;$('#m4').classList.remove('o');toast('Nama kegiatan diubah');await load()}catch(e){toast('Gagal mengubah nama')}};
+if(F2===renOld)F2=n;$('#m4').classList.remove('o');toast('Nama kegiatan diubah');await load();if($('#m1').classList.contains('o')){fillPan(n);nextNo()}}catch(e){toast('Gagal mengubah nama')}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 </script></body></html>
