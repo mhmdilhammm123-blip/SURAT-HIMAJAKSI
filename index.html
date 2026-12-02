@@ -59,6 +59,8 @@ button.mic.on{background:#c62828;color:#fff;animation:p 1s infinite}
 label{display:block;font-size:13px;font-weight:600;color:var(--mu);margin:15px 0 5px}
 iframe,.viewer img{width:100%;height:70vh;border:0;border-radius:10px;background:#fff;object-fit:contain}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:30;font-size:14px;max-width:88vw}
+.gl{display:flex;align-items:baseline;gap:10px;min-width:0}
+.ed{background:none;color:var(--mu);padding:2px 0;font-size:13px;text-decoration:underline;flex:none}
 </style></head><body>
 <header><div class="wrap"><h1>Surat surat himajaksi</h1><small id="sub"></small><div class="srch"><input id="q" type="search" placeholder="Cari nomor atau perihal" aria-label="Cari surat"><button class="mic" id="qm" title="Cari dengan suara" aria-label="Cari dengan suara"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div></div></header>
 <main>
@@ -68,6 +70,7 @@ iframe,.viewer img{width:100%;height:70vh;border:0;border-radius:10px;background
 </main>
 <button class="fab" id="add">＋ Tambah surat</button>
 <div id="toast"></div>
+<div class="modal" id="m4" style="align-items:center"><div class="sheet" style="border-radius:20px;max-width:420px;margin:14px"><h3>Ubah nama kegiatan</h3><label for="rn">Nama baru</label><input id="rn"><div class="row" style="margin-top:16px"><button class="g" id="rc" style="flex:1">Batal</button><button id="rs" style="flex:2">Simpan</button></div></div></div>
 
 <div class="modal" id="m1"><div class="sheet">
 <h3>Tambah surat</h3>
@@ -113,11 +116,11 @@ const fmt=d=>{try{return new Date(d+'T00:00').toLocaleDateString('id-ID',{day:'n
 const gk=s=>s.jenis+'|'+(s.panitia||'')+'|'+s.arah,cnt={};r.forEach(s=>{cnt[gk(s)]=(cnt[gk(s)]||0)+1});
 let h='',last='';
 for(const s of r){const k=gk(s);
-if(k!==last){if(last)h+='</section>';last=k;h+=`<section class="gp"><div class="gh"><h2>${s.jenis==='panitia'?esc(s.panitia):'Kepengurusan'}</h2><span>${s.arah==='masuk'?'Surat masuk':'Surat keluar'}, ${cnt[k]} surat</span></div>`}
+if(k!==last){if(last)h+='</section>';last=k;h+=`<section class="gp"><div class="gh"><div class="gl"><h2>${s.jenis==='panitia'?esc(s.panitia):'Kepengurusan'}</h2>${s.jenis==='panitia'?`<button class="ed" data-e="${esc(s.panitia)}">Ubah nama</button>`:''}</div><span>${s.arah==='masuk'?'Surat masuk':'Surat keluar'}, ${cnt[k]} surat</span></div>`}
 h+=`<article class="it"><div class="nm"><b>${pad(s.no)}</b><i>${s.arah==='masuk'?'masuk':'keluar'}</i></div><div class="bd"><div class="pr">${esc(s.perihal)||'(tanpa perihal)'}</div><div class="mt">${s.arah==='masuk'?'Dari':'Kepada'} ${esc(s.pihak)||'-'}, ${fmt(s.tgl)}</div>${s.ket?`<div class="mt">${esc(s.ket)}</div>`:''}<div class="fs">${s.files.map((f,i)=>`<button class="fb" data-o="${s.id}.${i}">${esc(f.name.length>24?f.name.slice(0,22)+'…':f.name)}</button>`).join('')}<button class="dl" data-d="${s.id}">Hapus</button></div></div></article>`}
 if(last)h+='</section>';
 $('#list').innerHTML=h||`<div class="em"><b>${all.length?'Tidak ada surat yang cocok':'Arsip masih kosong'}</b><p>${all.length?'Coba kata kunci atau filter lain.':'Tekan “Tambah surat” untuk menyimpan surat pertama beserta filenya.'}</p></div>`;
-$('#list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+$('#list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.e)return openRename(b.dataset.e);
 if(b.dataset.d&&confirm('Hapus surat ini beserta filenya?')){await req(tx('surat','readwrite').delete(+b.dataset.d));load()}
 if(b.dataset.o){const[id,i]=b.dataset.o.split('.'),s=all.find(x=>x.id==id),f=s.files[i],u=URL.createObjectURL(f.blob);
 $('#vt').textContent=f.name;const t=f.blob.type;
@@ -159,6 +162,18 @@ $('#imp').onclick=()=>$('#impf').click();
 $('#impf').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());for(const p of j.pans)await req(tx('panitia','readwrite').put({name:p}));
 for(const s of j.d){delete s.id;s.files=await Promise.all(s.files.map(async f=>({name:f.name,blob:await (await fetch(f.data)).blob()})));await req(tx('surat','readwrite').add(s))}toast('Data dipulihkan');load()}catch(x){toast('File cadangan tidak valid')}};
 open().then(d=>{db=d;load()});
+let renOld='';
+function openRename(n){renOld=n;$('#rn').value=n;$('#m4').classList.add('o');setTimeout(()=>$('#rn').focus(),60)}
+$('#rc').onclick=()=>$('#m4').classList.remove('o');
+$('#rs').onclick=async()=>{const n=$('#rn').value.trim();
+if(!n)return toast('Nama kegiatan tidak boleh kosong');
+if(n===renOld){$('#m4').classList.remove('o');return}
+if(pans.includes(n))return toast('Nama itu sudah dipakai kegiatan lain');
+try{const t=db.transaction(['surat','panitia'],'readwrite'),ss=t.objectStore('surat'),ps=t.objectStore('panitia');
+const rows=await req(ss.getAll());rows.filter(x=>x.panitia===renOld).forEach(x=>{x.panitia=n;ss.put(x)});
+ps.delete(renOld);ps.put({name:n});
+await new Promise((o,e)=>{t.oncomplete=o;t.onerror=()=>e(t.error)});
+if(F2===renOld)F2=n;$('#m4').classList.remove('o');toast('Nama kegiatan diubah');await load()}catch(e){toast('Gagal mengubah nama')}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 </script></body></html>
